@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EPL Banter Naija — festive predictions &amp; banter</title>
+<meta name="description" content="Pick your club, predict the festive Premier League scores, trade banter cards and climb the Naija leaderboard. Matchweeks 16–19, 19 Dec – 3 Jan.">
+<meta name="theme-color" content="#0a1f14">
+<meta property="og:title" content="EPL Banter Naija">
+<meta property="og:description" content="Festive predictions, banter cards and a club league table. 40 games, 19 Dec – 3 Jan.">
+<meta property="og:image" content="banner.png">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#07160e;--bg2:#0a1f14;--card:#10281a;--card2:#143322;--line:#1e4630;
+--text:#f2f7f0;--muted:#a7c4ae;--lime:#b6f09c;--lime2:#7ee787;--gold:#ffd34d;
+--club:#7ee787;--club2:#0a1f14;--onclub:#07160e;--radius:18px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:
+ radial-gradient(900px 500px at 85% -10%,rgba(126,231,135,.16),transparent 60%),
+ radial-gradient(700px 420px at -10% 20%,rgba(255,211,77,.08),transparent 55%),
+ linear-gradient(180deg,var(--bg2),var(--bg));color:var(--text);min-height:100vh}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:18px 16px 110px}
+header{display:flex;align-items:center;gap:14px;padding:10px 0 4px}
+.logo{width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#14532d,#052e16);
+ display:grid;place-items:center;color:var(--lime);border:1px solid var(--line);flex:none;
+ box-shadow:0 10px 30px rgba(0,0,0,.35)}
+h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.02em;line-height:1.05}
+h1 .accent{color:var(--lime)}
+.tag{color:var(--muted);font-size:14px;margin-top:3px}
+.club-chip{margin-left:auto;display:flex;align-items:center;gap:9px;background:var(--card);
+ border:1px solid var(--line);color:var(--text);border-radius:999px;padding:7px 13px 7px 7px;
+ transition:transform .15s,border-color .15s}
+.club-chip:hover{transform:translateY(-1px);border-color:var(--lime2)}
+.tile{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;
+ font-size:11px;letter-spacing:.04em;flex:none}
+.tile.lg{width:46px;height:46px;border-radius:13px;font-size:13px}
+.hero{margin:18px 0;padding:20px;border-radius:22px;border:1px solid var(--line);
+ background:linear-gradient(135deg,rgba(20,83,45,.85),rgba(10,31,20,.9) 55%,rgba(19,34,87,.55));
+ position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-46px;top:-46px;width:190px;height:190px;
+ border:2px solid rgba(182,240,156,.22);border-radius:50%;
+ box-shadow:0 0 0 34px rgba(182,240,156,.05),0 0 0 72px rgba(182,240,156,.03)}
+.hero h2{font-size:clamp(20px,4.4vw,28px);letter-spacing:-.01em;max-width:520px}
+.hero p{color:#d6ecd9;margin-top:8px;max-width:540px;line-height:1.5;font-size:15px}
+.hero .stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;position:relative;z-index:1}
+.stat{background:rgba(7,22,14,.55);border:1px solid rgba(182,240,156,.25);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font-size:19px;color:var(--lime)}
+.stat span{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:8px;position:sticky;top:10px;z-index:20;background:rgba(7,22,14,.82);
+ backdrop-filter:blur(10px);padding:8px;border:1px solid var(--line);border-radius:16px;margin:6px 0 18px}
+.tab{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:11px;
+ padding:11px 6px;background:transparent;color:var(--muted);font-weight:700;font-size:14px;transition:.15s}
+.tab.active{background:var(--lime);color:#0a2413}
+.tab:hover:not(.active){color:var(--text)}
+section{display:none;animation:rise .35s ease}
+section.active{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.mw{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--lime);
+ margin:22px 2px 10px;display:flex;align-items:center;gap:10px}
+.mw::after{content:"";flex:1;height:1px;background:var(--line)}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);
+ border-radius:var(--radius);padding:16px;margin-bottom:12px;transition:border-color .15s,transform .15s}
+.card:hover{border-color:#2c5c40}
+.card.big{border-color:rgba(255,211,77,.45)}
+.meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;margin-bottom:12px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 9px;font-weight:800;
+ font-size:11px;letter-spacing:.05em;text-transform:uppercase}
+.pill.big{background:rgba(255,211,77,.16);color:var(--gold);border:1px solid rgba(255,211,77,.4)}
+.pill.lock{background:rgba(255,255,255,.07);color:var(--muted);border:1px solid var(--line)}
+.pill.open{background:rgba(126,231,135,.14);color:var(--lime);border:1px solid rgba(126,231,135,.35)}
+.pill.pass{background:rgba(182,240,156,.1);color:var(--lime);border:1px dashed rgba(182,240,156,.5)}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.team{display:flex;align-items:center;gap:10px;min-width:0}
+.team.away{flex-direction:row-reverse;text-align:right}
+.team b{font-size:15.5px;line-height:1.2}
+.vs{color:var(--muted);font-weight:800;font-size:12px;letter-spacing:.1em}
+.predict{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:15px;
+ padding-top:14px;border-top:1px dashed var(--line)}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);
+ background:#0c2416;color:var(--lime);display:grid;place-items:center;transition:.12s}
+.stepper button:hover{border-color:var(--lime2);transform:scale(1.06)}
+.stepper button:active{transform:scale(.95)}
+.stepper output{font-size:24px;font-weight:900;min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
+.dash{color:var(--muted);font-weight:900}
+.save{margin-left:6px;background:var(--lime);color:#0a2413;border:0;border-radius:12px;
+ padding:11px 18px;font-weight:900;transition:.15s}
+.save:hover{filter:brightness(1.07)} .save:disabled{opacity:.45;cursor:default}
+.saved-note{color:var(--lime);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.result-line{margin-top:13px;padding-top:12px;border-top:1px dashed var(--line);display:flex;
+ gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.score{font-size:20px;font-weight:900}
+.pts{margin-left:auto;font-weight:900;color:var(--gold)}
+.note{color:var(--muted);font-size:13.5px;line-height:1.55}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.rule b{font-size:24px;color:var(--lime);display:block}
+.rule span{color:var(--muted);font-size:13px;line-height:1.45;display:block;margin-top:2px}
+.club-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.club-opt{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card);
+ border:1px solid var(--line);color:var(--text);border-radius:16px;padding:12px;transition:.15s}
+.club-opt:hover{transform:translateY(-2px);border-color:var(--lime2)}
+.club-opt.sel{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime) inset}
+.club-opt small{display:block;color:var(--muted)}
+.banter-card{border-radius:22px;padding:24px;position:relative;overflow:hidden;border:1px solid var(--line);
+ background:linear-gradient(150deg,var(--club) -40%,#0c2416 46%,#07160e);min-height:230px;
+ display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.banter-card .fixture-line{display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px;flex-wrap:wrap}
+.banter-line{font-size:clamp(21px,4.6vw,30px);font-weight:900;line-height:1.25;letter-spacing:-.01em;max-width:620px}
+.banter-foot{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12.5px;flex-wrap:wrap;gap:8px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;
+ padding:9px 15px;font-weight:700;font-size:13.5px;display:inline-flex;gap:7px;align-items:center;transition:.15s}
+.chip.active{background:var(--lime);color:#0a2413;border-color:var(--lime)}
+.chip:hover:not(.active){color:var(--text);border-color:var(--lime2)}
+select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;
+ padding:10px 12px;font:inherit;font-weight:600;max-width:100%}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:13px;padding:12px 18px;font-weight:900;
+ border:1px solid var(--line);background:var(--card2);color:var(--text);transition:.15s}
+.btn:hover{transform:translateY(-1px);border-color:var(--lime2)}
+.btn.primary{background:var(--lime);color:#0a2413;border-color:var(--lime)}
+.btn.gold{background:linear-gradient(135deg,#ffd34d,#f5a623);color:#2a1a00;border-color:#ffd34d}
+table{width:100%;border-collapse:collapse}
+th{color:var(--muted);font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;text-align:left;padding:10px 8px}
+td{padding:11px 8px;border-top:1px solid var(--line);font-size:14.5px;vertical-align:middle}
+tr.me td{background:rgba(182,240,156,.07)}
+.rank{font-weight:900;color:var(--muted);width:34px}
+.rank.top{color:var(--gold)}
+.empty{text-align:center;padding:38px 20px;color:var(--muted)}
+.empty .ic{color:var(--lime2);margin-bottom:10px}
+.empty b{color:var(--text);display:block;font-size:17px;margin-bottom:5px}
+.pass-hero{text-align:left}
+.price{font-size:40px;font-weight:900;color:var(--gold)}
+.price small{font-size:15px;color:var(--muted);font-weight:700}
+.perks{list-style:none;margin:16px 0;display:grid;gap:10px}
+.perks li{display:flex;gap:10px;align-items:flex-start;line-height:1.45}
+.perks .ic{color:var(--lime);flex:none;margin-top:2px}
+footer{margin-top:34px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7}
+footer a{color:var(--lime);text-decoration:none;font-weight:700}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:#eaffea;color:#0a2413;
+ font-weight:800;padding:13px 20px;border-radius:999px;box-shadow:0 16px 40px rgba(0,0,0,.45);
+ transition:transform .3s cubic-bezier(.2,.9,.3,1.2);z-index:50;max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;background:rgba(3,10,6,.78);backdrop-filter:blur(6px);z-index:40;
+ display:none;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+.sheet{background:var(--bg2);border:1px solid var(--line);border-radius:24px 24px 0 0;max-width:860px;
+ width:100%;max-height:88vh;overflow:auto;padding:22px 18px 30px;animation:rise .3s ease}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:24px}}
+h2.sec{font-size:21px;letter-spacing:-.01em;margin:4px 0 6px}
+.ic{flex:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" data-icon="ball" data-size="30"></div>
+    <div>
+      <h1>EPL Banter <span class="accent">Naija</span></h1>
+      <p class="tag">Festive predictions · banter cards · club league</p>
+    </div>
+    <button class="club-chip" id="clubChip" aria-label="Change your club"></button>
+  </header>
+
+  <div class="hero">
+    <h2>40 festive games. One Naija leaderboard. Zero mercy for rivals.</h2>
+    <p>Pick your club, call the big scores before kickoff, and send banter cards your group chat will feel. Matchweeks 16–19, 19 Dec – 3 Jan, all times WAT.</p>
+    <div class="stats">
+      <div class="stat"><b id="statBig">–</b><span>big games free to predict</span></div>
+      <div class="stat"><b>5 pts</b><span>for an exact score</span></div>
+      <div class="stat"><b id="statMine">0</b><span>your predictions in</span></div>
+    </div>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab active" data-tab="fixtures" role="tab"><span data-icon="calendar" data-size="17"></span>Fixtures</button>
+    <button class="tab" data-tab="banter" role="tab"><span data-icon="megaphone" data-size="17"></span>Banter</button>
+    <button class="tab" data-tab="league" role="tab"><span data-icon="trophy" data-size="17"></span>League</button>
+    <button class="tab" data-tab="pass" role="tab"><span data-icon="crown" data-size="17"></span>Pass</button>
+  </nav>
+
+  <section id="tab-fixtures" class="active">
+    <div class="rules">
+      <div class="rule"><b>5</b><span>Exact score. Prophet level.</span></div>
+      <div class="rule"><b>3</b><span>Correct result — win, draw or loss.</span></div>
+      <div class="rule"><b>+1</b><span>Bonus if the goal difference is also right.</span></div>
+      <div class="rule"><b>Lock</b><span>Predictions close at kickoff. No edits after.</span></div>
+    </div>
+    <p class="note" id="fixturesNote"></p>
+    <div id="fixtureList"></div>
+  </section>
+
+  <section id="tab-banter">
+    <h2 class="sec">Banter card studio</h2>
+    <p class="note">Pick a fixture, choose your flavour, shuffle till it stings. Full-time cards unlock from verified results only — never invented scores.</p>
+    <div class="controls">
+      <select id="banterFixture" aria-label="Choose fixture"></select>
+    </div>
+    <div class="controls" id="toneChips">
+      <button class="chip active" data-tone="en"><span data-icon="megaphone" data-size="15"></span>English</button>
+      <button class="chip" data-tone="pidgin"><span data-icon="flame" data-size="15"></span>Pidgin</button>
+      <button class="chip" data-kind="taunt"><span data-icon="zap" data-size="15"></span>Rival taunt</button>
+    </div>
+    <div class="banter-card" id="banterCard"></div>
+    <div class="controls">
+      <button class="btn" id="shuffleBtn"><span data-icon="refresh" data-size="17"></span>Shuffle line</button>
+      <button class="btn" id="copyBtn"><span data-icon="copy" data-size="17"></span>Copy text</button>
+      <button class="btn primary" id="shareBtn"><span data-icon="download" data-size="17"></span>Share card PNG</button>
+    </div>
+    <p class="note" id="banterNote"></p>
+  </section>
+
+  <section id="tab-league">
+    <h2 class="sec">Festive leaderboard</h2>
+    <p class="note">Points land after full-time results are verified and entered. Club table ranks fans by average points, so small fanbases can still top it.</p>
+    <div class="controls">
+      <button class="chip active" data-league="people"><span data-icon="user" data-size="15"></span>Predictors</button>
+      <button class="chip" data-league="clubs"><span data-icon="shield" data-size="15"></span>Club table</button>
+      <button class="chip" id="leagueRefresh"><span data-icon="refresh" data-size="15"></span>Refresh</button>
+    </div>
+    <div class="card" id="leagueBox" style="padding:6px 10px"></div>
+  </section>
+
+  <section id="tab-pass">
+    <div class="card pass-hero">
+      <span class="pill big"><span data-icon="crown" data-size="13"></span>Festive Pass</span>
+      <div class="price" style="margin-top:12px">50 <small>Telegram Stars · 30 days</small></div>
+      <ul class="perks">
+        <li><span data-icon="ball" data-size="19"></span><span><b>Predict all 40 festive games</b> — free play covers the big games only. More calls, more points.</span></li>
+        <li><span data-icon="megaphone" data-size="19"></span><span><b>Pass banter pack</b> — extra card lines in English and Pidgin, marked as a Pass holder.</span></li>
+        <li><span data-icon="trophy" data-size="19"></span><span><b>Full festive run</b> — one pass covers Matchweeks 16–19 through 3 Jan and beyond.</span></li>
+      </ul>
+      <button class="btn gold" id="buyBtn"><span data-icon="star" data-size="18"></span><span id="buyLabel">Get Festive Pass</span></button>
+      <p class="note" id="passNote" style="margin-top:12px"></p>
+    </div>
+    <p class="note">Paid in Telegram Stars inside the bot. No card, no bank transfer, no CAC wahala. Predictions are for banter and bragging rights — this is not a betting product and no cash prizes are promised.</p>
+  </section>
+
+  <footer>
+    Fixtures verified 18 Dec 2026 · club colours &amp; initials only, no official crests<br>
+    <a href="https://iambangees.github.io/bangees-hub/">More projects by Bangees →</a>
+  </footer>
+</div>
+
+<div class="modal" id="clubModal" role="dialog" aria-modal="true" aria-label="Pick your club">
+  <div class="sheet">
+    <h2 class="sec">Pick your club</h2>
+    <p class="note">This colours your banter cards and puts your points on your club's table. You can change it anytime before you predict.</p>
+    <div class="club-grid" id="clubGrid"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data.js"></script>
+<script src="helpers.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

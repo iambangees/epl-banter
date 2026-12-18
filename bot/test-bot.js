@@ -1,0 +1,169 @@
+/* Bot tests: mock KV + Telegram fetch, exercise worker handlers directly. */
+import worker, { _test } from "./worker.js";
+import crypto from "crypto";
+
+let pass = 0, fail = 0;
+function ok(name, cond) { if (cond) { pass++; console.log("PASS —", name); }
+  else { fail++; console.log("FAIL —", name); } }
+
+function mockKV() {
+  const store = new Map();
+  return { store,
+    async get(k) { return store.has(k) ? store.get(k) : null; },
+    async put(k, v) { store.set(k, String(v)); },
+    async delete(k) { store.delete(k); },
+    async list({ prefix }) {
+      return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })) };
+    } };
+}
+const sent = [];
+global.fetch = async (url, opts) => {
+  const body = JSON.parse(opts.body);
+  sent.push({ url, body });
+  if (url.includes("createInvoiceLink"))
+    return { json: async () => ({ ok: true, result: "https://t.me/invoice/test" }) };
+  return { json: async () => ({ ok: true, result: true }) };
+};
+function env(kv) { return { BOT_TOKEN: "test-token", SETUP_KEY: "setup123",
+  WEBHOOK_SECRET: "hooksecret", GAME_KV: kv }; }
+function initData(user) {
+  const params = new URLSearchParams({
+    auth_date: String(Math.floor(Date.now() / 1000)),
+    query_id: "AAEtest", user: JSON.stringify(user) });
+  const check = [...params.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([k, v]) => k + "=" + v).join("\n");
+  const secret = crypto.createHmac("sha256", "WebAppData").update("test-token").digest();
+  const hash = crypto.createHmac("sha256", secret).update(check).digest("hex");
+  params.set("hash", hash);
+  return params.toString();
+}
+const req = (path, body, headers) => new Request("https://worker.test" + path, {
+  method: body ? "POST" : "GET",
+  headers: Object.assign({ "content-type": "application/json" }, headers || {}),
+  body: body ? JSON.stringify(body) : undefined });
+
+/* fixture snapshot sanity */
+ok("40 fixtures in worker", Object.keys(_test.FIXTURES).length === 40);
+ok("13 big games in worker", Object.values(_test.FIXTURES).filter(f => f[1]).length === 13);
+ok("20 clubs in worker", Object.keys(_test.CLUBS).length === 20);
+ok("scoring exact/result/gd", _test.scorePrediction({h:2,a:1},{h:2,a:1}) === 5 &&
+  _test.scorePrediction({h:3,a:1},{h:2,a:0}) === 4 &&
+  _test.scorePrediction({h:1,a:0},{h:0,a:2}) === 0);
+
+/* commands */
+{
+  const e = env(mockKV()); sent.length = 0;
+  await _test.handleMessage(e, { chat: { id: 1 }, text: "/start" });
+  ok("/start replies with app button", sent.length === 1 &&
+    sent[0].body.text.includes("EPL Banter Naija") &&
+    sent[0].body.reply_markup.inline_keyboard[0][0].web_app.url.includes("epl-banter"));
+  sent.length = 0;
+  await _test.handleMessage(e, { chat: { id: 1 }, text: "/fixtures" });
+  ok("/fixtures lists games or honest empty", sent[0].body.text.length > 10);
+  sent.length = 0;
+  await _test.handleMessage(e, { chat: { id: 1 }, text: "/league" });
+  ok("/league empty state honest", sent[0].body.text.includes("No points"));
+  sent.length = 0;
+  await _test.handleMessage(e, { chat: { id: 1 }, text: "/pass" });
+  ok("/pass states 50 stars", sent[0].body.text.includes("50"));
+}
+
+/* initData validation */
+{
+  const e = env(mockKV());
+  const good = await _test.validateInitData(e, initData({ id: 42, first_name: "Ada" }));
+  ok("valid initData accepted", good && good.id === 42);
+  const bad = await _test.validateInitData(e, initData({ id: 42 }) + "x");
+  ok("tampered initData rejected", bad === null);
+}
+
+/* predict flow: big free, small gated, lock enforced */
+{
+  const kv = mockKV(), e = env(kv);
+  const ada = initData({ id: 42, first_name: "Ada" });
+  let r = await worker.fetch(req("/api/predict",
+    { initData: ada, fixtureId: "mw16-liv-tot", h: 2, a: 1, club: "liv" }), e);
+  let j = await r.json();
+  /* mw16-liv-tot kickoff 2026-12-19 — before that this passes; after, locked.
+     Assert whichever honest branch applies at run time. */
+  const locked = Date.now() >= _test.FIXTURES["mw16-liv-tot"][0];
+  ok("big-game predict " + (locked ? "locked after kickoff" : "accepted free"),
+    locked ? (r.status === 403) : (j.ok === true));
+  r = await worker.fetch(req("/api/predict",
+    { initData: ada, fixtureId: "mw19-sun-hul", h: 1, a: 0, club: "liv" }), e);
+  j = await r.json();
+  ok("small game gated without pass", r.status === 403 && j.error.includes("Pass"));
+  r = await worker.fetch(req("/api/predict",
+    { initData: ada, fixtureId: "nope", h: 1, a: 0 }), e);
+  ok("unknown fixture rejected", r.status === 400);
+  r = await worker.fetch(req("/api/predict",
+    { initData: ada, fixtureId: "mw19-mci-tot", h: -1, a: 0 }), e);
+  ok("negative score rejected", r.status === 400);
+  r = await worker.fetch(req("/api/predict", { fixtureId: "mw19-mci-tot", h: 1, a: 0 }), e);
+  ok("no initData rejected", r.status === 401);
+}
+
+/* pass grant + dedupe + unlock */
+{
+  const kv = mockKV(), e = env(kv);
+  const g1 = await _test.grantPass(e, "42", "charge1");
+  const g2 = await _test.grantPass(e, "42", "charge1");
+  ok("pass granted once, replay deduped", g1 === true && g2 === false);
+  const ada = initData({ id: 42, first_name: "Ada" });
+  const r = await worker.fetch(req("/api/predict",
+    { initData: ada, fixtureId: "mw19-sun-hul", h: 1, a: 0, club: "sun" }), e);
+  const j = await r.json();
+  const locked = Date.now() >= _test.FIXTURES["mw19-sun-hul"][0];
+  ok("pass unlocks small game", locked ? r.status === 403 : j.ok === true);
+  const ri = await worker.fetch(req("/api/invoice", { initData: ada }), e);
+  const ji = await ri.json();
+  ok("invoice link created", ji.ok && ji.link.includes("invoice"));
+}
+
+/* results entry + league scoring */
+{
+  const kv = mockKV(), e = env(kv);
+  await kv.put("user:42", JSON.stringify({ name: "Ada", club: "liv" }));
+  await kv.put("user:43", JSON.stringify({ name: "Bola", club: "tot" }));
+  await kv.put("pred:42:mw16-liv-tot", JSON.stringify({ h: 2, a: 1 })); /* exact */
+  await kv.put("pred:43:mw16-liv-tot", JSON.stringify({ h: 0, a: 2 })); /* wrong */
+  let r = await worker.fetch(req("/setup?key=wrong&result=mw16-liv-tot:2-1"), e);
+  ok("result entry needs setup key", r.status === 403);
+  r = await worker.fetch(req("/setup?key=setup123&result=mw16-liv-tot:2-1"), e);
+  ok("owner result saved", r.status === 200 && (await r.text()).includes("saved"));
+  r = await worker.fetch(req("/setup?key=setup123&result=fake-id:2-1"), e);
+  ok("fake fixture result rejected", r.status === 400);
+  r = await worker.fetch(req("/api/leaderboard"), e);
+  const j = await r.json();
+  ok("leaderboard scores exact=5 wrong=0", j.ok &&
+    j.leaderboard[0].name === "Ada" && j.leaderboard[0].points === 5 &&
+    j.leaderboard[0].exact === 1 && j.leaderboard[1].points === 0);
+  ok("club table present", j.clubTable.length === 2 && j.clubTable[0].club === "liv");
+  r = await worker.fetch(req("/api/results"), e);
+  const jr = await r.json();
+  ok("results endpoint", jr.results["mw16-liv-tot"].h === 2);
+}
+
+/* webhook secret + payment update */
+{
+  const kv = mockKV(), e = env(kv);
+  let r = await worker.fetch(req("/webhook", { message: { chat: { id: 1 }, text: "/start" } },
+    { "x-telegram-bot-api-secret-token": "wrong" }), e);
+  ok("webhook rejects wrong secret", r.status === 404);
+  sent.length = 0;
+  await _test.handleUpdate(e, { message: { chat: { id: 9 },
+    successful_payment: { invoice_payload: "v1:42:festivepass:abc",
+      telegram_payment_charge_id: "ch9", currency: "XTR", total_amount: 50 } } });
+  ok("payment grants + confirms", sent.some(s => s.body.text && s.body.text.includes("Festive Pass active")));
+  sent.length = 0;
+  await _test.handleUpdate(e, { pre_checkout_query: { id: "q1",
+    invoice_payload: "v1:42:festivepass:abc", currency: "XTR", total_amount: 50 } });
+  ok("pre-checkout ok for 50 XTR", sent[0].body.ok === true);
+  sent.length = 0;
+  await _test.handleUpdate(e, { pre_checkout_query: { id: "q2",
+    invoice_payload: "v1:42:festivepass:abc", currency: "XTR", total_amount: 10 } });
+  ok("pre-checkout rejects wrong amount", sent[0].body.ok === false);
+}
+
+console.log("\n" + pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);
