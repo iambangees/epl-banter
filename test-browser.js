@@ -27,8 +27,8 @@ function ok(n, c) { if (c) { pass++; console.log("PASS —", n); }
   ok("title", (await page.title()).includes("EPL Banter Naija"));
   ok("club picker opens first run", await page.$eval("#clubModal", e => e.classList.contains("open")));
   ok("20 club options", (await page.$$eval("#clubGrid .club-opt", e => e.length)) === 20);
-  ok("picker shows 20 large emblems with years", await page.evaluate(() =>
-    document.querySelectorAll("#clubGrid svg.emblem").length === 20 &&
+  ok("picker shows 20 crests over emblem fallbacks with years", await page.evaluate(() =>
+    document.querySelectorAll("#clubGrid img.crest").length === 20 && document.querySelectorAll("#clubGrid svg.emblem").length === 20 &&
     document.querySelector("#clubGrid").textContent.includes("est. 1886")));
   await page.screenshot({ path: path.join(__dirname, "test-screenshot-picker.png") });
   await page.evaluate(() => document.querySelector('[data-club="ars"]').click());
@@ -37,7 +37,7 @@ function ok(n, c) { if (c) { pass++; console.log("PASS —", n); }
   ok("Arsenal theme applied app-wide", await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue("--club").trim().toLowerCase() === "#ef0107"));
   ok("fixture rows show emblems not initials tiles", await page.evaluate(() =>
-    document.querySelectorAll("#fixtureList svg.emblem").length >= 80 &&
+    document.querySelectorAll("#fixtureList img.crest").length >= 80 &&
     document.querySelectorAll("#fixtureList .tile").length === 0));
   ok("40 fixture cards", (await page.$$eval("#fixtureList .card", e => e.length)) === 40);
   ok("13 big-game pills", (await page.$$eval(".pill.big", e => e.length)) >= 13);
@@ -74,9 +74,9 @@ function ok(n, c) { if (c) { pass++; console.log("PASS —", n); }
   await new Promise(r => setTimeout(r, 200));
   ok("shuffle keeps a line", (await page.$eval(".banter-line", e => e.textContent)).length > 15);
   ok("banter card shows both emblems + watermark", await page.evaluate(() =>
-    document.querySelectorAll("#banterCard svg.emblem").length >= 3));
+    document.querySelectorAll("#banterCard img.crest").length >= 3));
   await page.evaluate(() => document.getElementById("shareBtn").click());
-  await new Promise(r => setTimeout(r, 400));
+  await page.waitForFunction(() => window.__lastShareCard, {timeout:15000}).catch(()=>{});
   const share = await page.evaluate(() => window.__lastShareCard || "");
   ok("share card PNG generated with emblems", share.startsWith("data:image/png") && share.length > 20000);
   if (share) fs.writeFileSync(path.join(__dirname, "test-screenshot-share.png"),

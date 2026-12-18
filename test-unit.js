@@ -108,5 +108,9 @@ ok("canvas drawEmblem runs", (() => {
   return calls.length > 10;
 })());
 
+ok("all 20 clubs have bundled crest images", D.CLUBS.every(c=>/^crests\/[a-z]{3}\.png$/.test(c.crest)));
+ok("crestHTML img over emblem fallback with onerror", D.CLUBS.every(c=>{const h=E.crestHTML(c,54);return h.includes('<img class="crest"')&&h.includes('onerror')&&h.includes('<svg');}));
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
+
