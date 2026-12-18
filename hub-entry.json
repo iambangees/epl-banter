@@ -1,8 +1,9 @@
 {
-  "_note": "Add to bangees-hub site/data.js ONLY when https://iambangees.github.io/epl-banter/ is live. Count 36 -> 37; also update bangees-services count text + tests + SW. Icon name must exist in hub icons registry — add a ball/megaphone icon there if missing.",
+  "_note": "Add to bangees-hub site/data.js PROJECTS (Bots & Mini Apps section) ONLY when https://iambangees.github.io/epl-banter/ is live. Count 36 -> 37; also update bangees-services count text + its tests + SW, and hub tests. 'megaphone' icon already exists in hub registry. Set bot URL to the confirmed BotFather username.",
   "name": "EPL Banter Naija",
+  "icon": "megaphone",
+  "category": "Bots & Mini Apps",
   "url": "https://iambangees.github.io/epl-banter/",
-  "blurb": "Festive Premier League predictions, banter cards in English & Pidgin, and a club league table. Telegram bot + Mini App.",
-  "category": "bots",
-  "icon": "megaphone"
+  "bot": "https://t.me/EPLBanterNaijaBot",
+  "blurb": "Festive Premier League predictions, banter cards in English & Pidgin, and a club league table."
 }
