@@ -1,5 +1,6 @@
 const D = require("./site/data.js");
 const H = require("./site/helpers.js");
+const E = require("./site/emblems.js");
 let pass = 0, fail = 0;
 function ok(name, cond) { if (cond) { pass++; console.log("PASS —", name); }
   else { fail++; console.log("FAIL —", name); } }
@@ -82,6 +83,30 @@ const agg = H.aggregateLeague([
 ok("leaderboard sorted by points", agg.leaderboard[0].name === "Ada" && agg.leaderboard[2].name === "Bola");
 ok("club table by average", agg.clubTable[0].club === "mun" && agg.clubTable[0].avg === 9 &&
   agg.clubTable[1].avg === 8 && agg.clubTable[1].fans === 2);
+
+/* emblems + themes */
+ok("every club has founded year 1865-1919", D.CLUBS.every(c => c.founded >= 1865 && c.founded <= 1919));
+ok("known years: Forest 1865, Villa 1874, Arsenal 1886, Leeds 1919", (() => {
+  const y = id => D.CLUBS.find(c => c.id === id).founded;
+  return y("nfo") === 1865 && y("avl") === 1874 && y("ars") === 1886 && y("lee") === 1919 && y("liv") === 1892;
+})());
+ok("every club has pattern/shape/motif/accent", D.CLUBS.every(c =>
+  ["stripes","halves","sash","hoops","chevron","band"].includes(c.pattern) &&
+  ["shield","roundel","hex"].includes(c.shape) && c.motif && c.accent));
+ok("emblem designs are distinct combos", new Set(D.CLUBS.map(c =>
+  [c.primary, c.secondary, c.pattern, c.shape, c.motif].join("|"))).size === 20);
+ok("emblem SVG renders per club with year, no initials text", D.CLUBS.every(c => {
+  const svg = E.emblemSVG(c, 76);
+  return svg.startsWith("<svg") && svg.includes(String(c.founded)) &&
+    !svg.includes(">" + c.initials + "<") && svg.includes(c.primary);
+}));
+ok("small emblem hides year", !E.emblemSVG(D.CLUBS[0], 30).includes("1886"));
+ok("canvas drawEmblem runs", (() => {
+  const calls = [];
+  const ctx = new Proxy({}, { get: (t, k) => (...a) => calls.push(k), set: () => true });
+  E.drawEmblem(ctx, D.CLUBS[0], 0, 0, 150);
+  return calls.length > 10;
+})());
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

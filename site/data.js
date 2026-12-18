@@ -1,37 +1,40 @@
 /* EPL Banter Naija — data. Fixtures verified 2026-12-18 (see SOURCES.md).
    Kickoffs stored in UTC (UK is GMT in December); UI displays WAT.
-   Club colours + initials only — no official crests (trademark). */
+   Original emblems in true club colours — NOT official crests (trademark). */
 (function (root, factory) {
   if (typeof module !== "undefined" && module.exports) module.exports = factory();
   else root.BanterData = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   var DATA_VERSION = "2026-12-18";
-  /* id, name, short, initials, primary, secondary, onPrimary, rivalId, nickname */
+  /* id, name, short, initials, primary, secondary, onPrimary, rivalId, nickname,
+     founded, accent, pattern, shape, motif — emblems are original designs in
+     club colours/patterns, never official crests. Years verified 2026-12-18. */
   var CLUBS = [
-    ["ars","Arsenal","Arsenal","ARS","#EF0107","#063672","#ffffff","tot","the Gunners"],
-    ["avl","Aston Villa","Villa","AVL","#670E36","#95BFE5","#ffffff",null,"the Villans"],
-    ["bou","Bournemouth","Bournemouth","BOU","#DA291C","#000000","#ffffff",null,"the Cherries"],
-    ["bre","Brentford","Brentford","BRE","#E30613","#ffffff","#ffffff","ful","the Bees"],
-    ["bha","Brighton","Brighton","BHA","#0057B8","#ffffff","#ffffff","cry","the Seagulls"],
-    ["che","Chelsea","Chelsea","CHE","#034694","#ffffff","#ffffff","ars","the Blues"],
-    ["cov","Coventry City","Coventry","COV","#59CBE8","#0B1F4A","#06263a",null,"the Sky Blues"],
-    ["cry","Crystal Palace","Palace","CRY","#1B458F","#C4122E","#ffffff","bha","the Eagles"],
-    ["eve","Everton","Everton","EVE","#003399","#ffffff","#ffffff","liv","the Toffees"],
-    ["ful","Fulham","Fulham","FUL","#000000","#ffffff","#ffffff","che","the Cottagers"],
-    ["hul","Hull City","Hull","HUL","#F5A12D","#000000","#1a1200",null,"the Tigers"],
-    ["ips","Ipswich Town","Ipswich","IPS","#0044A9","#ffffff","#ffffff",null,"the Tractor Boys"],
-    ["lee","Leeds United","Leeds","LEE","#FFCD00","#1D428A","#1a1500","mun","the Whites"],
-    ["liv","Liverpool","Liverpool","LIV","#C8102E","#F6EB61","#ffffff","mun","the Reds"],
-    ["mci","Manchester City","Man City","MCI","#6CABDD","#1C2C5B","#0a2239","mun","City"],
-    ["mun","Manchester United","Man United","MUN","#DA291C","#FBE122","#ffffff","liv","United"],
-    ["new","Newcastle United","Newcastle","NEW","#241F20","#ffffff","#ffffff","sun","the Magpies"],
-    ["nfo","Nottingham Forest","Forest","NFO","#DD0000","#ffffff","#ffffff",null,"Forest"],
-    ["sun","Sunderland","Sunderland","SUN","#EB172B","#ffffff","#ffffff","new","the Black Cats"],
-    ["tot","Tottenham Hotspur","Spurs","TOT","#132257","#ffffff","#ffffff","ars","Spurs"]
+    ["ars","Arsenal","Arsenal","ARS","#EF0107","#ffffff","#ffffff","tot","the Gunners",1886,"#063672","sash","shield","star"],
+    ["avl","Aston Villa","Villa","AVL","#670E36","#95BFE5","#ffffff",null,"the Villans",1874,"#FEEB81","halves","shield","star"],
+    ["bou","Bournemouth","Bournemouth","BOU","#DA291C","#000000","#ffffff",null,"the Cherries",1899,"#ffffff","stripes","shield","ball"],
+    ["bre","Brentford","Brentford","BRE","#E30613","#ffffff","#ffffff","ful","the Bees",1889,"#000000","stripes","roundel","hex"],
+    ["bha","Brighton","Brighton","BHA","#0057B8","#ffffff","#ffffff","cry","the Seagulls",1901,"#FFCD00","stripes","roundel","wave"],
+    ["che","Chelsea","Chelsea","CHE","#034694","#ffffff","#ffffff","ars","the Blues",1905,"#DBA111","band","roundel","star"],
+    ["cov","Coventry City","Coventry","COV","#59CBE8","#0B1F4A","#06263a",null,"the Sky Blues",1883,"#ffffff","chevron","shield","skyline"],
+    ["cry","Crystal Palace","Palace","CRY","#1B458F","#C4122E","#ffffff","bha","the Eagles",1905,"#ffffff","halves","shield","chevron"],
+    ["eve","Everton","Everton","EVE","#003399","#ffffff","#ffffff","liv","the Toffees",1878,"#ffffff","band","shield","ball"],
+    ["ful","Fulham","Fulham","FUL","#000000","#ffffff","#ffffff","che","the Cottagers",1879,"#CC0000","halves","shield","star"],
+    ["hul","Hull City","Hull","HUL","#F5A12D","#000000","#1a1200",null,"the Tigers",1904,"#ffffff","stripes","shield","chevron"],
+    ["ips","Ipswich Town","Ipswich","IPS","#0044A9","#ffffff","#ffffff",null,"the Tractor Boys",1878,"#DE2C37","band","shield","ball"],
+    ["lee","Leeds United","Leeds","LEE","#FFCD00","#1D428A","#1a1500","mun","the Whites",1919,"#ffffff","sash","roundel","star"],
+    ["liv","Liverpool","Liverpool","LIV","#C8102E","#F6EB61","#ffffff","mun","the Reds",1892,"#00B2A9","band","shield","flame"],
+    ["mci","Manchester City","Man City","MCI","#6CABDD","#1C2C5B","#0a2239","mun","the Citizens",1880,"#ffffff","hoops","roundel","skyline"],
+    ["mun","Manchester United","Man United","MUN","#DA291C","#ffffff","#ffffff","liv","the Red Devils",1878,"#FBE122","chevron","shield","star"],
+    ["new","Newcastle United","Newcastle","NEW","#241F20","#ffffff","#ffffff","sun","the Magpies",1892,"#41B6E6","stripes","shield","skyline"],
+    ["nfo","Nottingham Forest","Forest","NFO","#DD0000","#ffffff","#ffffff",null,"the Tricky Trees",1865,"#ffffff","chevron","roundel","star"],
+    ["sun","Sunderland","Sunderland","SUN","#EB172B","#ffffff","#ffffff","new","the Black Cats",1879,"#000000","stripes","shield","sun"],
+    ["tot","Tottenham Hotspur","Spurs","TOT","#132257","#ffffff","#ffffff","ars","the Lilywhites",1882,"#ffffff","halves","shield","star"]
   ].map(function (c) {
     return { id: c[0], name: c[1], short: c[2], initials: c[3], primary: c[4],
-      secondary: c[5], onPrimary: c[6], rival: c[7], nickname: c[8] };
+      secondary: c[5], onPrimary: c[6], rival: c[7], nickname: c[8], founded: c[9],
+      accent: c[10], pattern: c[11], shape: c[12], motif: c[13] };
   });
   /* [matchweek, home, away, kickoffUTC, bigGame] — festive run MW16–19 */
   var F = [

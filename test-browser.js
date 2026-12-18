@@ -27,9 +27,18 @@ function ok(n, c) { if (c) { pass++; console.log("PASS —", n); }
   ok("title", (await page.title()).includes("EPL Banter Naija"));
   ok("club picker opens first run", await page.$eval("#clubModal", e => e.classList.contains("open")));
   ok("20 club options", (await page.$$eval("#clubGrid .club-opt", e => e.length)) === 20);
+  ok("picker shows 20 large emblems with years", await page.evaluate(() =>
+    document.querySelectorAll("#clubGrid svg.emblem").length === 20 &&
+    document.querySelector("#clubGrid").textContent.includes("est. 1886")));
+  await page.screenshot({ path: path.join(__dirname, "test-screenshot-picker.png") });
   await page.evaluate(() => document.querySelector('[data-club="ars"]').click());
   await new Promise(r => setTimeout(r, 300));
   ok("club chip shows Arsenal", (await page.$eval("#clubChip", e => e.textContent)).includes("Arsenal"));
+  ok("Arsenal theme applied app-wide", await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue("--club").trim().toLowerCase() === "#ef0107"));
+  ok("fixture rows show emblems not initials tiles", await page.evaluate(() =>
+    document.querySelectorAll("#fixtureList svg.emblem").length >= 80 &&
+    document.querySelectorAll("#fixtureList .tile").length === 0));
   ok("40 fixture cards", (await page.$$eval("#fixtureList .card", e => e.length)) === 40);
   ok("13 big-game pills", (await page.$$eval(".pill.big", e => e.length)) >= 13);
   ok("Liverpool v Tottenham card present", await page.evaluate(() =>
@@ -64,6 +73,14 @@ function ok(n, c) { if (c) { pass++; console.log("PASS —", n); }
   await page.evaluate(() => document.getElementById("shuffleBtn").click());
   await new Promise(r => setTimeout(r, 200));
   ok("shuffle keeps a line", (await page.$eval(".banter-line", e => e.textContent)).length > 15);
+  ok("banter card shows both emblems + watermark", await page.evaluate(() =>
+    document.querySelectorAll("#banterCard svg.emblem").length >= 3));
+  await page.evaluate(() => document.getElementById("shareBtn").click());
+  await new Promise(r => setTimeout(r, 400));
+  const share = await page.evaluate(() => window.__lastShareCard || "");
+  ok("share card PNG generated with emblems", share.startsWith("data:image/png") && share.length > 20000);
+  if (share) fs.writeFileSync(path.join(__dirname, "test-screenshot-share.png"),
+    Buffer.from(share.split(",")[1], "base64"));
   /* league tab honest empty (no backend locally) */
   await page.evaluate(() => document.querySelector('[data-tab="league"]').click());
   await new Promise(r => setTimeout(r, 2500));
@@ -89,6 +106,8 @@ function ok(n, c) { if (c) { pass++; console.log("PASS —", n); }
   await page.screenshot({ path: path.join(__dirname, "test-screenshot-home.png") });
   await page.evaluate(() => document.querySelector('[data-tab="banter"]').click());
   await new Promise(r => setTimeout(r, 300));
+  await page.evaluate(() => document.getElementById("banterCard").scrollIntoView({ block: "center" }));
+  await new Promise(r => setTimeout(r, 2900));
   await page.screenshot({ path: path.join(__dirname, "test-screenshot-banter.png") });
   await page.setViewport({ width: 1280, height: 900 });
   await page.evaluate(() => document.querySelector('[data-tab="fixtures"]').click());

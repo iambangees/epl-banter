@@ -1,6 +1,6 @@
-const CACHE = "epl-banter-v1";
+const CACHE = "epl-banter-v2";
 const ASSETS = ["./", "index.html", "app.js", "data.js", "helpers.js", "icons.js",
-  "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+  "emblems.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

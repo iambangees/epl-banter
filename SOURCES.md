@@ -23,4 +23,13 @@ show "awaiting verified result".
 ## Clubs
 20 clubs of the 2026/27 Premier League season as per the fixture list
 (incl. Coventry City, Hull City, Ipswich Town, Sunderland, Leeds United).
-Colours + initials only — official crests are trademarked and not used.
+Original emblems designed in-house (site/emblems.js): shields/roundels in true
+club colours with kit patterns (stripes/sash/halves/hoops/chevrons) and generic
+motifs. Official crests are trademarked — none downloaded, used, or copied.
+Founding years + nicknames verified 2026-12-18 against published 2026/27 club
+lists, e.g. Forest 1865, Villa 1874, Man United/Everton/Ipswich 1878, Man City
+1880 (St Mark's), Spurs 1882, Coventry 1883, Arsenal 1886, Brentford 1889,
+Liverpool/Newcastle 1892, Bournemouth 1899, Brighton 1901, Hull 1904,
+Chelsea/Palace 1905 (professional club), Leeds 1919:
+- https://premierleaguenewsnow.com/2026/12/14/oldest-club-premier-league-founding-years/
+- https://sportsfoundation.org/premier-league-teams/

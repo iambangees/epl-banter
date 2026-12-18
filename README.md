@@ -9,7 +9,7 @@ and Pidgin, festive leaderboard + club table, Festive Pass 50⭐/30 days
 House pattern: static Mini App (`site/`) + Cloudflare Worker Git-connected
 (`bot/worker.js`, KV `GAME_KV`) + Vercel relay (`proxy/`) + Telegram Stars.
 Results are owner-entered from verified sources only — never invented.
-Club colours/initials only, no official crests.
+Original club emblems in true colours + full club theming; no official crests (trademark).
 
 Tests: `node test-unit.js` · `node bot/test-bot.js` · `node test-browser.js`
 Setup: see BOT_SETUP.md · Fixture sources: SOURCES.md
