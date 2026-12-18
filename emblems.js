@@ -1,7 +1,7 @@
 /* EPL Banter Naija — original club emblems.
    Designed shields/roundels in true club colours with kit patterns
    (stripes, sash, halves, hoops, chevrons) and generic motifs.
-   These are NOT official club crests and copy no crest artwork. */
+   Fallback artwork; real crests load from Wikimedia (data.js) over these. */
 (function (root, factory) {
   if (typeof module !== "undefined" && module.exports) module.exports = factory();
   else root.BanterEmblems = factory();
@@ -206,5 +206,31 @@
     x.restore();
   }
 
-  return { emblemSVG: emblemSVG, drawEmblem: drawEmblem };
+
+  /* Real crest <img> over original emblem fallback; img removes itself on error. */
+  function crestHTML(c, size, cls) {
+    size = size || 48;
+    if (!c.crest) return emblemSVG(c, size, cls);
+    return '<span class="crest-wrap ' + (cls || "") + '" style="width:' + size + 'px;height:' + size + 'px">' +
+      emblemSVG(c, size) +
+      '<img class="crest" src="' + c.crest + '" alt="' + c.name + ' crest" loading="lazy" ' +
+      'width="' + size + '" height="' + size + '" onerror="this.remove()"></span>';
+  }
+  function loadCrest(c) {
+    return new Promise(function (resolve) {
+      if (!c.crest || typeof Image === "undefined") return resolve(null);
+      var img = new Image(); img.crossOrigin = "anonymous";
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { resolve(null); };
+      img.src = c.crest;
+    });
+  }
+  function drawCrest(x, c, px, py, size, img) {
+    if (img) {
+      var r = Math.min(size / img.width, size / img.height);
+      var w = img.width * r, h = img.height * r;
+      x.drawImage(img, px + (size - w) / 2, py + (size - h) / 2, w, h);
+    } else drawEmblem(x, c, px, py, size);
+  }
+  return { emblemSVG: emblemSVG, drawEmblem: drawEmblem, crestHTML: crestHTML, loadCrest: loadCrest, drawCrest: drawCrest };
 });

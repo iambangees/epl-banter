@@ -33,7 +33,7 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
   }
   function club(id) { return H.clubById(D.CLUBS, id); }
-  function tile(c, lg) { return E.emblemSVG(c, lg ? 54 : 38); }
+  function tile(c, lg) { return E.crestHTML(c, lg ? 54 : 38); }
   function shade(hex, f) { /* f<1 darken, >1 lighten toward white */
     var n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
     function ch(v) { return Math.max(0, Math.min(255, Math.round(f < 1 ? v * f : v + (255 - v) * (f - 1)))); }
@@ -82,7 +82,7 @@
   function renderClubGrid() {
     $("#clubGrid").innerHTML = D.CLUBS.map(function (c) {
       return '<button class="club-opt' + (state.club === c.id ? " sel" : "") + '" data-club="' + c.id +
-        '" style="--opt:' + c.primary + ';--opt2:' + c.secondary + '">' + E.emblemSVG(c, 76) +
+        '" style="--opt:' + c.primary + ';--opt2:' + c.secondary + '">' + E.crestHTML(c, 76) +
         "<b>" + esc(c.name) + "</b><small>" + esc(c.nickname) + " · est. " + c.founded + "</small></button>";
     }).join("");
     document.querySelectorAll("[data-club]").forEach(function (b) {
@@ -228,9 +228,9 @@
     }
     var cur = currentLine(), f = cur.fixture;
     $("#banterCard").innerHTML =
-      '<div class="banter-watermark">' + E.emblemSVG(cur.myClub, 260) + "</div>" +
-      '<div class="fixture-line">' + E.emblemSVG(club(f.home), 52) + esc(club(f.home).short) +
-      '<span class="vs">VS</span>' + E.emblemSVG(club(f.away), 52) + esc(club(f.away).short) +
+      '<div class="banter-watermark">' + E.crestHTML(cur.myClub, 260) + "</div>" +
+      '<div class="fixture-line">' + E.crestHTML(club(f.home), 52) + esc(club(f.home).short) +
+      '<span class="vs">VS</span>' + E.crestHTML(club(f.away), 52) + esc(club(f.away).short) +
       '<span class="pill ' + (f.big ? "big" : "open") + '">' + (state.results[f.id] ? "Full time" : H.watLabel(f.kickoff)) + "</span></div>" +
       '<p class="banter-line">' + esc(cur.text) + "</p>" +
       '<div class="banter-foot"><span>EPL Banter Naija · ' + esc(cur.myClub.name) + " fan" +
@@ -239,7 +239,7 @@
       ? "Full-time line from the verified result."
       : "Pre-match line. After full time, verified results unlock win / loss / draw cards.";
   }
-  function shareCard() {
+  async function shareCard() {
     var cur = currentLine(), f = cur.fixture;
     var c = document.createElement("canvas"); c.width = 1080; c.height = 1080;
     var x = c.getContext("2d");
@@ -256,8 +256,9 @@
       x.fillRect(960 + si * 20, 0, 20, 1080);
     }
     x.restore();
-    E.drawEmblem(x, club(f.home), 70, 60, 150);
-    E.drawEmblem(x, club(f.away), 250, 60, 150);
+    var imgs = await Promise.all([E.loadCrest(club(f.home)), E.loadCrest(club(f.away))]);
+    E.drawCrest(x, club(f.home), 70, 60, 150, imgs[0]);
+    E.drawCrest(x, club(f.away), 250, 60, 150, imgs[1]);
     x.fillStyle = "#b6f09c"; x.font = "800 34px Inter, system-ui, sans-serif";
     x.fillText("EPL BANTER NAIJA", 440, 120);
     x.fillStyle = "#ffffff"; x.font = "800 44px Inter, system-ui, sans-serif";
@@ -310,7 +311,7 @@
         j.leaderboard.map(function (r, i) {
           var c = r.club ? club(r.club) : null;
           return '<tr' + (r.me ? ' class="me"' : "") + '><td class="rank' + (i < 3 ? " top" : "") + '">' + (i + 1) +
-            "</td><td><b>" + esc(r.name) + "</b></td><td>" + (c ? E.emblemSVG(c, 30) + " " + esc(c.short) : "—") +
+            "</td><td><b>" + esc(r.name) + "</b></td><td>" + (c ? E.crestHTML(c, 30) + " " + esc(c.short) : "—") +
             "</td><td>" + r.exact + "</td><td><b>" + r.points + "</b></td></tr>";
         }).join("") + "</tbody></table>";
     } else {
@@ -322,7 +323,7 @@
         j.clubTable.map(function (r, i) {
           var c = club(r.club);
           return "<tr><td class='rank" + (i < 3 ? " top" : "") + "'>" + (i + 1) + "</td><td>" +
-            (c ? E.emblemSVG(c, 34) + " " : "") + "<b>" + esc(c ? c.name : r.club) + "</b></td><td>" + r.fans + "</td><td><b>" + r.avg +
+            (c ? E.crestHTML(c, 34) + " " : "") + "<b>" + esc(c ? c.name : r.club) + "</b></td><td>" + r.fans + "</td><td><b>" + r.avg +
             "</b></td><td>" + r.points + "</td></tr>";
         }).join("") + "</tbody></table>";
     }

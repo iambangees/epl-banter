@@ -1,6 +1,6 @@
 /* EPL Banter Naija — data. Fixtures verified 2026-12-18 (see SOURCES.md).
    Kickoffs stored in UTC (UK is GMT in December); UI displays WAT.
-   Original emblems in true club colours — NOT official crests (trademark). */
+   Club crests via Wikipedia/Wikimedia (see SOURCES.md); original emblems as fallback. */
 (function (root, factory) {
   if (typeof module !== "undefined" && module.exports) module.exports = factory();
   else root.BanterData = factory();
@@ -31,10 +31,33 @@
     ["nfo","Nottingham Forest","Forest","NFO","#DD0000","#ffffff","#ffffff",null,"the Tricky Trees",1865,"#ffffff","chevron","roundel","star"],
     ["sun","Sunderland","Sunderland","SUN","#EB172B","#ffffff","#ffffff","new","the Black Cats",1879,"#000000","stripes","shield","sun"],
     ["tot","Tottenham Hotspur","Spurs","TOT","#132257","#ffffff","#ffffff","ars","the Lilywhites",1882,"#ffffff","halves","shield","star"]
-  ].map(function (c) {
+  ];
+  var CRESTS = {
+    ars: "crests/ars.png",
+    avl: "crests/avl.png",
+    bou: "crests/bou.png",
+    bre: "crests/bre.png",
+    bha: "crests/bha.png",
+    che: "crests/che.png",
+    cov: "crests/cov.png",
+    cry: "crests/cry.png",
+    eve: "crests/eve.png",
+    ful: "crests/ful.png",
+    hul: "crests/hul.png",
+    ips: "crests/ips.png",
+    lee: "crests/lee.png",
+    liv: "crests/liv.png",
+    mci: "crests/mci.png",
+    mun: "crests/mun.png",
+    new: "crests/new.png",
+    nfo: "crests/nfo.png",
+    sun: "crests/sun.png",
+    tot: "crests/tot.png",
+  };
+  CLUBS = CLUBS.map(function (c) {
     return { id: c[0], name: c[1], short: c[2], initials: c[3], primary: c[4],
       secondary: c[5], onPrimary: c[6], rival: c[7], nickname: c[8], founded: c[9],
-      accent: c[10], pattern: c[11], shape: c[12], motif: c[13] };
+      accent: c[10], pattern: c[11], shape: c[12], motif: c[13], crest: CRESTS[c[0]] };
   });
   /* [matchweek, home, away, kickoffUTC, bigGame] — festive run MW16–19 */
   var F = [
