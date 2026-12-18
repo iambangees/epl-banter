@@ -1,9 +1,12 @@
 /* EPL Banter Naija bot — Cloudflare Worker. House pattern (DataCheck/PrepNaija).
    Secrets: BOT_TOKEN, SETUP_KEY, WEBHOOK_SECRET. KV binding: GAME_KV.
-   Results are ONLY entered by the owner via /setup?key=...&result=<fid>:<h>-<a>
-   after verifying the full-time score — never scraped, never invented. */
+   Results are ONLY entered by the owner — via /result in Telegram (restricted
+   to the owner's @username, which Telegram itself attests in the webhook) or
+   /setup?key=...&result=<fid>:<h>-<a> — after verifying the full-time score.
+   Never scraped, never invented. */
 const APP_URL = "https://iambangees.github.io/epl-banter/";
 const PASS_STARS = 50, PASS_DAYS = 30;
+const OWNER_USERNAME = "iambangees"; /* only this Telegram account may /result */
 /* fid -> [kickoffMs, big, home, away] — generated from site/data.js (verified 2026-12-18) */
 const FIXTURES = {"mw16-bre-new":[1797683400000,0,"bre","new"],"mw16-bou-cov":[1797692400000,0,"bou","cov"],"mw16-lee-ful":[1797692400000,0,"lee","ful"],"mw16-mci-hul":[1797692400000,0,"mci","hul"],"mw16-liv-tot":[1797701400000,1,"liv","tot"],"mw16-bha-ips":[1797775200000,0,"bha","ips"],"mw16-sun-cry":[1797775200000,0,"sun","cry"],"mw16-nfo-eve":[1797775200000,0,"nfo","eve"],"mw16-ars-mun":[1797784200000,1,"ars","mun"],"mw16-che-avl":[1797883200000,1,"che","avl"],"mw17-avl-lee":[1798288200000,0,"avl","lee"],"mw17-eve-sun":[1798297200000,0,"eve","sun"],"mw17-ful-bha":[1798297200000,0,"ful","bha"],"mw17-ips-bre":[1798297200000,0,"ips","bre"],"mw17-tot-bou":[1798297200000,0,"tot","bou"],"mw17-hul-liv":[1798306200000,1,"hul","liv"],"mw17-new-mci":[1798315200000,1,"new","mci"],"mw17-cov-che":[1798380000000,0,"cov","che"],"mw17-mun-nfo":[1798389000000,1,"mun","nfo"],"mw17-cry-ars":[1798398000000,1,"cry","ars"],"mw18-hul-lee":[1798572600000,0,"hul","lee"],"mw18-tot-bha":[1798572600000,0,"tot","bha"],"mw18-eve-mci":[1798575300000,1,"eve","mci"],"mw18-cov-bre":[1798659000000,0,"cov","bre"],"mw18-cry-bou":[1798659000000,0,"cry","bou"],"mw18-ful-ars":[1798659000000,1,"ful","ars"],"mw18-mun-sun":[1798659000000,0,"mun","sun"],"mw18-new-nfo":[1798659000000,0,"new","nfo"],"mw18-avl-liv":[1798661700000,1,"avl","liv"],"mw18-ips-che":[1798661700000,0,"ips","che"],"mw19-lee-eve":[1798833600000,0,"lee","eve"],"mw19-bha-mun":[1798893000000,1,"bha","mun"],"mw19-ars-ips":[1798902000000,0,"ars","ips"],"mw19-bre-cry":[1798902000000,0,"bre","cry"],"mw19-liv-cov":[1798902000000,0,"liv","cov"],"mw19-nfo-ful":[1798902000000,0,"nfo","ful"],"mw19-sun-hul":[1798902000000,0,"sun","hul"],"mw19-bou-avl":[1798911000000,0,"bou","avl"],"mw19-che-new":[1798984800000,1,"che","new"],"mw19-mci-tot":[1798993800000,1,"mci","tot"]};
 const CLUBS = { ars:"Arsenal", avl:"Aston Villa", bou:"Bournemouth", bre:"Brentford",
@@ -148,6 +151,34 @@ async function handleMessage(env, msg) {
     const lines = leaderboard.slice(0, 10).map((r, i) =>
       (i + 1) + ". " + r.name + (r.club ? " (" + CLUBS[r.club] + ")" : "") + " — " + r.points + " pts");
     return send(env, chatId, "🏆 Festive leaderboard\n" + lines.join("\n"), appButton());
+  }
+  if (cmd === "/result") {
+    const from = (msg.from && msg.from.username || "").toLowerCase();
+    if (from !== OWNER_USERNAME)
+      return send(env, chatId, "Results are entered by the owner only, after full time. Predict now, points land then.", appButton());
+    const parts = text.split(/\s+/).slice(1);
+    if (!parts.length) {
+      const soon = Object.entries(FIXTURES)
+        .filter(([, f]) => f[0] > Date.now() - 3 * 3600000)
+        .sort((a, b) => a[1][0] - b[1][0]).slice(0, 8)
+        .map(([fid, f]) => fid + "  " + CLUBS[f[2]] + " v " + CLUBS[f[3]] + " — " + wat(f[0]));
+      return send(env, chatId,
+        "Owner result entry:\n/result <fixture-id> <home>-<away>\ne.g. /result mw16-liv-tot 2-1\nClear a mistake: /result mw16-liv-tot clear\n\nNext fixtures:\n" + soon.join("\n"));
+    }
+    const fid = (parts[0] || "").toLowerCase(), score = (parts[1] || "").toLowerCase();
+    if (!FIXTURES[fid])
+      return send(env, chatId, "Unknown fixture id \"" + fid + "\". Send /result alone for the list.");
+    if (score === "clear") {
+      await env.GAME_KV.delete("result:" + fid);
+      return send(env, chatId, "Cleared result for " + fid + ". Leaderboard recalculated.");
+    }
+    const m = score.match(/^(\d{1,2})-(\d{1,2})$/);
+    if (!m) return send(env, chatId, "Score format: /result " + fid + " 2-1");
+    await env.GAME_KV.put("result:" + fid,
+      JSON.stringify({ h: parseInt(m[1], 10), a: parseInt(m[2], 10) }));
+    const f = FIXTURES[fid];
+    return send(env, chatId, "✅ " + CLUBS[f[2]] + " " + m[1] + "-" + m[2] + " " + CLUBS[f[3]] +
+      " saved. Leaderboard updated — /league to see it.");
   }
   if (cmd === "/pass") {
     return send(env, chatId,

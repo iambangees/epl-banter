@@ -31,9 +31,17 @@ reconnect Git.
 2. /start test on his phone + predict Liverpool v Tottenham before
    18:30 Sat.
 
-## Entering results (owner, after each full time)
-Verify score from official/broadcast source, then:
+## Entering results (after each full time)
+Primary path (owner chose 2026-12-18): Muse runs scheduled matchday
+checks, verifies scores from an official source, and enters them.
+Backup path — owner `/result` command in Telegram (deployed
+2026-12-18, restricted to @iambangees, which Telegram attests in the
+webhook; non-owners are refused):
+- `/result` alone lists upcoming fixture ids.
+- `/result mw16-liv-tot 2-1` saves a verified full-time score.
+- `/result mw16-liv-tot clear` undoes a mistake.
+Setup-link path still works:
 `https://epl-banter-bot.iambangees.workers.dev/setup?key=<SETUP_KEY>&result=mw16-liv-tot:2-1`
-Fixture ids are in site/data.js. Clear a mistake with `&result=<id>:clear`.
+(`&result=<id>:clear` to clear.) Fixture ids are in site/data.js.
 Leaderboard + full-time banter update immediately. Never enter a score
 that has not been verified.

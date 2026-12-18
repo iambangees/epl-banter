@@ -165,5 +165,31 @@ ok("scoring exact/result/gd", _test.scorePrediction({h:2,a:1},{h:2,a:1}) === 5 &
   ok("pre-checkout rejects wrong amount", sent[0].body.ok === false);
 }
 
+
+/* owner /result command */
+{
+  const kv = mockKV(), e = env(kv);
+  const owner = { chat: { id: 7 }, from: { username: "iambangees" } };
+  const fan = { chat: { id: 8 }, from: { username: "somefan" } };
+  sent.length = 0;
+  await _test.handleMessage(e, Object.assign({}, fan, { text: "/result mw16-liv-tot 9-9" }));
+  ok("non-owner /result refused", sent[0].body.text.includes("owner only") &&
+    !(await kv.get("result:mw16-liv-tot")));
+  sent.length = 0;
+  await _test.handleMessage(e, Object.assign({}, owner, { text: "/result" }));
+  ok("owner /result lists fixture ids", sent[0].body.text.includes("mw16-"));
+  sent.length = 0;
+  await _test.handleMessage(e, Object.assign({}, owner, { text: "/result mw16-liv-tot 2-1" }));
+  ok("owner /result saves score", sent[0].body.text.includes("Liverpool 2-1 Tottenham") &&
+    JSON.parse(await kv.get("result:mw16-liv-tot")).h === 2);
+  sent.length = 0;
+  await _test.handleMessage(e, Object.assign({}, owner, { text: "/result fake-id 1-0" }));
+  ok("owner /result rejects fake fixture", sent[0].body.text.includes("Unknown fixture"));
+  sent.length = 0;
+  await _test.handleMessage(e, Object.assign({}, owner, { text: "/result mw16-liv-tot clear" }));
+  ok("owner /result clear works", sent[0].body.text.includes("Cleared") &&
+    !(await kv.get("result:mw16-liv-tot")));
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
