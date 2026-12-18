@@ -3,7 +3,7 @@
    Telegram they also sync to the Worker (leaderboard + Pass). */
 (function () {
   "use strict";
-  var D = window.BanterData, H = window.BanterHelpers, I = window.BanterIcons;
+  var D = window.BanterData, H = window.BanterHelpers, I = window.BanterIcons, E = window.BanterEmblems;
   var API_BASES = ["https://epl-banter-api.vercel.app",
     "https://epl-banter-bot.iambangees.workers.dev"];
   var tg = window.Telegram && window.Telegram.WebApp;
@@ -33,9 +33,24 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
   }
   function club(id) { return H.clubById(D.CLUBS, id); }
-  function tile(c, lg) {
-    return '<span class="tile' + (lg ? " lg" : "") + '" style="background:linear-gradient(145deg,' +
-      c.primary + "," + c.secondary + ');color:' + c.onPrimary + '">' + c.initials + "</span>";
+  function tile(c, lg) { return E.emblemSVG(c, lg ? 54 : 38); }
+  function shade(hex, f) { /* f<1 darken, >1 lighten toward white */
+    var n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+    function ch(v) { return Math.max(0, Math.min(255, Math.round(f < 1 ? v * f : v + (255 - v) * (f - 1)))); }
+    return "rgb(" + ch(r) + "," + ch(g) + "," + ch(b) + ")";
+  }
+  function applyTheme(c) {
+    var root = document.documentElement.style;
+    if (!c) return;
+    root.setProperty("--club", c.primary);
+    root.setProperty("--club2", c.secondary);
+    root.setProperty("--accent", c.accent);
+    root.setProperty("--onclub", c.onPrimary);
+    root.setProperty("--club-dark", shade(c.primary, 0.32));
+    root.setProperty("--club-deep", shade(c.primary, 0.16));
+    root.setProperty("--club-soft", shade(c.primary, 1.55));
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", shade(c.primary, 0.3));
   }
   async function api(path, opts) {
     var lastErr;
@@ -58,16 +73,17 @@
     var chip = $("#clubChip");
     if (state.club) {
       var c = club(state.club);
-      chip.innerHTML = tile(c) + "<b>" + esc(c.short) + "</b>";
-      document.documentElement.style.setProperty("--club", c.primary);
+      chip.innerHTML = tile(c) + "<span><b>" + esc(c.short) + "</b><small>" + esc(c.nickname) + "</small></span>";
+      applyTheme(c);
     } else {
       chip.innerHTML = I.icon("shield", 18) + "<b>Pick club</b>";
     }
   }
   function renderClubGrid() {
     $("#clubGrid").innerHTML = D.CLUBS.map(function (c) {
-      return '<button class="club-opt' + (state.club === c.id ? " sel" : "") + '" data-club="' + c.id + '">' +
-        tile(c, true) + "<span><b>" + esc(c.name) + "</b><small>" + esc(c.nickname) + "</small></span></button>";
+      return '<button class="club-opt' + (state.club === c.id ? " sel" : "") + '" data-club="' + c.id +
+        '" style="--opt:' + c.primary + ';--opt2:' + c.secondary + '">' + E.emblemSVG(c, 76) +
+        "<b>" + esc(c.name) + "</b><small>" + esc(c.nickname) + " · est. " + c.founded + "</small></button>";
     }).join("");
     document.querySelectorAll("[data-club]").forEach(function (b) {
       b.addEventListener("click", function () { setClub(b.getAttribute("data-club")); });
@@ -212,8 +228,9 @@
     }
     var cur = currentLine(), f = cur.fixture;
     $("#banterCard").innerHTML =
-      '<div class="fixture-line">' + tile(club(f.home)) + esc(club(f.home).short) +
-      '<span class="vs">VS</span>' + tile(club(f.away)) + esc(club(f.away).short) +
+      '<div class="banter-watermark">' + E.emblemSVG(cur.myClub, 260) + "</div>" +
+      '<div class="fixture-line">' + E.emblemSVG(club(f.home), 52) + esc(club(f.home).short) +
+      '<span class="vs">VS</span>' + E.emblemSVG(club(f.away), 52) + esc(club(f.away).short) +
       '<span class="pill ' + (f.big ? "big" : "open") + '">' + (state.results[f.id] ? "Full time" : H.watLabel(f.kickoff)) + "</span></div>" +
       '<p class="banter-line">' + esc(cur.text) + "</p>" +
       '<div class="banter-foot"><span>EPL Banter Naija · ' + esc(cur.myClub.name) + " fan" +
@@ -232,18 +249,28 @@
     x.strokeStyle = "rgba(182,240,156,.35)"; x.lineWidth = 3;
     x.beginPath(); x.arc(1080, 540, 300, 0, Math.PI * 2); x.stroke();
     x.beginPath(); x.moveTo(1080, 0); x.lineTo(1080, 1080); x.stroke();
+    /* club-colour pattern stripes down the right edge */
+    x.save(); x.globalAlpha = 0.5;
+    for (var si = 0; si < 6; si++) {
+      x.fillStyle = si % 2 ? cur.myClub.secondary : cur.myClub.primary;
+      x.fillRect(960 + si * 20, 0, 20, 1080);
+    }
+    x.restore();
+    E.drawEmblem(x, club(f.home), 70, 60, 150);
+    E.drawEmblem(x, club(f.away), 250, 60, 150);
     x.fillStyle = "#b6f09c"; x.font = "800 34px Inter, system-ui, sans-serif";
-    x.fillText("EPL BANTER NAIJA", 70, 110);
+    x.fillText("EPL BANTER NAIJA", 440, 120);
     x.fillStyle = "#ffffff"; x.font = "800 44px Inter, system-ui, sans-serif";
-    x.fillText(club(f.home).short + "  v  " + club(f.away).short, 70, 190);
+    x.fillText(club(f.home).short + "  v  " + club(f.away).short, 440, 185);
     x.font = "600 30px Inter, system-ui, sans-serif"; x.fillStyle = "#a7c4ae";
-    x.fillText(H.watLabel(f.kickoff) + " · Matchweek " + f.mw, 70, 240);
+    x.fillText(H.watLabel(f.kickoff) + " · Matchweek " + f.mw, 440, 240);
     x.fillStyle = "#ffffff"; x.font = "900 62px Inter, system-ui, sans-serif";
     wrapText(x, cur.text, 70, 420, 940, 78);
     x.font = "700 30px Inter, system-ui, sans-serif"; x.fillStyle = "#b6f09c";
     x.fillText(cur.myClub.name + " fan" + (hasPass() ? " · Festive Pass" : ""), 70, 990);
     var a = document.createElement("a");
-    a.download = "epl-banter-" + f.id + ".png"; a.href = c.toDataURL("image/png"); a.click();
+    a.download = "epl-banter-" + f.id + ".png"; a.href = c.toDataURL("image/png");
+    window.__lastShareCard = a.href; a.click();
     toast("Share card downloaded. Go and cause trouble.");
   }
   function wrapText(x, text, px, py, maxW, lh) {
@@ -283,7 +310,7 @@
         j.leaderboard.map(function (r, i) {
           var c = r.club ? club(r.club) : null;
           return '<tr' + (r.me ? ' class="me"' : "") + '><td class="rank' + (i < 3 ? " top" : "") + '">' + (i + 1) +
-            "</td><td><b>" + esc(r.name) + "</b></td><td>" + (c ? esc(c.short) : "—") +
+            "</td><td><b>" + esc(r.name) + "</b></td><td>" + (c ? E.emblemSVG(c, 30) + " " + esc(c.short) : "—") +
             "</td><td>" + r.exact + "</td><td><b>" + r.points + "</b></td></tr>";
         }).join("") + "</tbody></table>";
     } else {
@@ -294,8 +321,8 @@
       box.innerHTML = "<table><thead><tr><th>#</th><th>Club</th><th>Fans</th><th>Avg pts</th><th>Total</th></tr></thead><tbody>" +
         j.clubTable.map(function (r, i) {
           var c = club(r.club);
-          return "<tr><td class='rank" + (i < 3 ? " top" : "") + "'>" + (i + 1) + "</td><td><b>" +
-            esc(c ? c.name : r.club) + "</b></td><td>" + r.fans + "</td><td><b>" + r.avg +
+          return "<tr><td class='rank" + (i < 3 ? " top" : "") + "'>" + (i + 1) + "</td><td>" +
+            (c ? E.emblemSVG(c, 34) + " " : "") + "<b>" + esc(c ? c.name : r.club) + "</b></td><td>" + r.fans + "</td><td><b>" + r.avg +
             "</b></td><td>" + r.points + "</td></tr>";
         }).join("") + "</tbody></table>";
     }
