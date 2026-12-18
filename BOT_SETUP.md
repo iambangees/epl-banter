@@ -1,35 +1,35 @@
-# EPL Banter Naija — setup steps
+# EPL Banter Naija — setup status
 
-Built complete locally 2026-12-18. Repo does not exist yet, so nothing is
-pushed/deployed. Target: live before Liverpool v Tottenham, Sat 19 Dec
+**Deployed 2026-12-18.** Live before Liverpool v Tottenham, Sat 19 Dec
 18:30 WAT.
 
-## Abubakar does (in order)
-1. Create empty public GitHub repo **`epl-banter`** (no README).
-2. Create bot in BotFather — name **EPL Banter Naija**, suggested username
-   **@EPLBanterNaijaBot** (fallbacks: @BanterBallNaijaBot, @EPLBanterNG_Bot).
-   If taken, tell Muse the exact username.
-   Set pfp from `bot-pfp.png`, description "Festive EPL predictions &
-   banter cards. Pick your club, call the scores, climb the Naija league.",
-   menu button label `⚽ Banter`, URL `https://iambangees.github.io/epl-banter/`.
-3. In Cloudflare, set Worker secret himself: **BOT_TOKEN** (from BotFather,
-   never paste in chat). SETUP_KEY + WEBHOOK_SECRET generated/set via
-   browser with his go-ahead, like DataCheck.
-4. /start test on his phone + predict Liverpool v Tottenham before 18:30 Sat.
+- Site: https://iambangees.github.io/epl-banter/
+- Bot: [@EPLBanterNaijaBot](https://t.me/EPLBanterNaijaBot)
+- Worker: `epl-banter-bot` (Git-connected, production branch **main**,
+  deploy `npx wrangler deploy`) →
+  https://epl-banter-bot.iambangees.workers.dev
+- KV: `epl-banter-game` (binding `GAME_KV`, id in wrangler.toml)
+- Relay: https://epl-banter-api.vercel.app (Vercel project
+  `epl-banter-api`, root directory `proxy`)
+- Secrets: BOT_TOKEN set by owner in Cloudflare; SETUP_KEY +
+  WEBHOOK_SECRET set as encrypted Worker secrets (values never in chat
+  or this repo).
+- `/setup` run 2026-12-18: webhook ok, commands ok, KV bound.
+  Relay API verified: leaderboard/results JSON ok.
+- Hub entry added with bot link (37 projects).
 
-## Muse does (after repo + bot exist)
-1. Push main + gh-pages subtree; verify live site.
-2. Cloudflare: create KV namespace `epl-banter-game`, fill id into
-   wrangler.toml, Git-connect Worker `epl-banter-bot`
-   (production branch **main**, root `/`, deploy `npx wrangler deploy`).
-   NOTE: DataCheck push once failed to auto-build ("disconnected from Git
-   account" warning) — manual Retry build fixed it; watch for same.
-3. Vercel relay project `epl-banter-api` (root directory `proxy`,
-   import via `/tree/main`) → https://epl-banter-api.vercel.app
-4. Run `/setup?key=<SETUP_KEY>` — registers webhook (secret_token) + commands.
-5. Hub entry (count 36 → 37) + services count update; app already carries
-   the single "More projects by Bangees" footer link.
-   Prepared hub entry: see hub-entry.json in this folder.
+Note: Cloudflare Build settings showed a "disconnected from your Git
+account" banner despite the successful Git build (same as DataCheck) —
+if a future push does not auto-deploy, use manual Retry build /
+reconnect Git.
+
+## Remaining owner steps
+1. BotFather: set pfp from `bot-pfp.png`, description "Festive EPL
+   predictions & banter cards. Pick your club, call the scores, climb
+   the Naija league.", menu button label `⚽ Banter`, URL
+   `https://iambangees.github.io/epl-banter/`.
+2. /start test on his phone + predict Liverpool v Tottenham before
+   18:30 Sat.
 
 ## Entering results (owner, after each full time)
 Verify score from official/broadcast source, then:
