@@ -11,4 +11,4 @@ workers_dev = true
 # (Cloudflare dashboard → Workers & Pages → KV → create "epl-banter-game").
 [[kv_namespaces]]
 binding = "GAME_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "c55f132087b84085b786da5622b05fa2"
