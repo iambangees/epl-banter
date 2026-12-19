@@ -191,5 +191,70 @@ ok("scoring exact/result/gd", _test.scorePrediction({h:2,a:1},{h:2,a:1}) === 5 &
     !(await kv.get("result:mw16-liv-tot")));
 }
 
+/* auto-entry sync rules (mock PL feed) */
+{
+  const BRE = _test.FIXTURES["mw16-bre-new"], LIV = _test.FIXTURES["mw16-liv-tot"];
+  const game = (f, status, phase, h, a, home, away) => ({ status, phase,
+    kickoff: { millis: f[0] },
+    teams: [{ team: { club: { abbr: home || f[2].toUpperCase() } }, score: h },
+            { team: { club: { abbr: away || f[3].toUpperCase() } }, score: a }] });
+  const feedOf = games => async () => ({ ok: true, json: async () => ({ content: games }) });
+  const afterFT = BRE[0] + 3 * 3600000; /* bre-new done, liv-tot not kicked off yet... */
+  const now = LIV[0] + 3 * 3600000;     /* ...so use after both for write tests */
+
+  /* FT writes, live/upcoming don't */
+  let kv = mockKV(), e = env(kv);
+  let r = await _test.syncResults(e, { now, fetchFn: feedOf([
+    game(BRE, "C", "F", 2, 1), game(LIV, "L", "2", 3, 0)]) });
+  ok("sync writes FT only, live ignored", r.written.length === 1 &&
+    r.written[0] === "mw16-bre-new" &&
+    JSON.parse(await kv.get("result:mw16-bre-new")).source === "auto" &&
+    !(await kv.get("result:mw16-liv-tot")));
+  r = await _test.syncResults(e, { now: now + 3600000, fetchFn: feedOf([
+    game(LIV, "U", "0", null, null)]) });
+  ok("sync ignores upcoming game", r.written.length === 0 &&
+    !(await kv.get("result:mw16-liv-tot")));
+
+  /* owner override never overwritten */
+  kv = mockKV(); e = env(kv);
+  await kv.put("result:mw16-bre-new", JSON.stringify({ h: 9, a: 9, source: "owner" }));
+  r = await _test.syncResults(e, { now, fetchFn: feedOf([game(BRE, "C", "F", 2, 1)]) });
+  ok("sync never overwrites owner result", !r.written.includes("mw16-bre-new") &&
+    JSON.parse(await kv.get("result:mw16-bre-new")).h === 9);
+
+  /* mismatch refused: wrong clubs / wrong kickoff / non-integer score */
+  kv = mockKV(); e = env(kv);
+  const wrongKickoff = game(BRE, "C", "F", 2, 1); wrongKickoff.kickoff.millis += 3600000;
+  r = await _test.syncResults(e, { now, fetchFn: feedOf([
+    game(BRE, "C", "F", 2, 1, "ARS", "NEW"), wrongKickoff,
+    game(LIV, "C", "F", 1.5, 0)]) });
+  ok("sync refuses club/kickoff/score mismatch", r.written.length === 0 &&
+    !(await kv.get("result:mw16-bre-new")) && !(await kv.get("result:mw16-liv-tot")));
+
+  /* throttle: second sync within 10 min does not fetch */
+  kv = mockKV(); e = env(kv);
+  let fetches = 0;
+  const counting = async () => { fetches++;
+    return { ok: true, json: async () => ({ content: [] }) }; };
+  await _test.syncResults(e, { now, fetchFn: counting });
+  r = await _test.syncResults(e, { now: now + 5 * 60000, fetchFn: counting });
+  ok("sync throttled to 10 min", fetches === 1 && r.skipped === "throttled");
+  r = await _test.syncResults(e, { now: now + 11 * 60000, fetchFn: counting });
+  ok("sync runs again after throttle", fetches === 2);
+
+  /* outside festive window: no-op, no fetch */
+  kv = mockKV(); e = env(kv); fetches = 0;
+  r = await _test.syncResults(e, { now: Date.UTC(2026, 11, 1), fetchFn: counting });
+  ok("sync no-ops before window", r.skipped === "outside-window" && fetches === 0);
+  r = await _test.syncResults(e, { now: Date.UTC(2027, 0, 10), fetchFn: counting });
+  ok("sync no-ops after window", r.skipped === "outside-window" && fetches === 0);
+
+  /* feed failure is silent, writes nothing */
+  kv = mockKV(); e = env(kv);
+  r = await _test.syncResults(e, { now, fetchFn: async () => { throw new Error("down"); } });
+  ok("sync survives feed failure", r.written.length === 0 &&
+    !(await kv.get("result:mw16-bre-new")));
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

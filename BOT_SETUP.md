@@ -18,23 +18,23 @@
   Relay API verified: leaderboard/results JSON ok.
 - Hub entry added with bot link (37 projects).
 
-Note: Cloudflare Build settings showed a "disconnected from your Git
-account" banner despite the successful Git build (same as DataCheck) —
-if a future push does not auto-deploy, use manual Retry build /
-reconnect Git.
-
-## Remaining owner steps
-1. BotFather: set pfp from `bot-pfp.png`, description "Festive EPL
-   predictions & banter cards. Pick your club, call the scores, climb
-   the Naija league.", menu button label `⚽ Banter`, URL
-   `https://iambangees.github.io/epl-banter/`.
-2. /start test on his phone + predict Liverpool v Tottenham before
-   18:30 Sat.
+Note: the "disconnected from your Git account" banner was root-caused
+2026-12-18: epl-banter was not selected in Cloudflare's GitHub App
+("Only select repositories"). Repo added, banner gone, pushes to main
+auto-deploy again. (data-check repo may still be unselected.)
 
 ## Entering results (after each full time)
-Primary path (owner chose 2026-12-18): Muse runs scheduled matchday
-checks, verifies scores from an official source, and enters them.
-Backup path — owner `/result` command in Telegram (deployed
+**Auto-entry (built 2026-12-19, owner approved):** the Worker syncs
+full-time scores from the Premier League's own feed
+(footballapi.pulselive.com, compSeason 841 — all 40 fixtures verified
+exact match 2026-12-19 morning). Rules: writes `result:<fid>`
+(source "auto") only when status C + phase F + exact kickoff and both
+clubs match; never overwrites an existing result. Runs on a 15-min
+cron trigger (`wrangler.toml`), plus throttled (10 min) background sync
+on `/api/results` + `/api/leaderboard`; no-ops outside
+19 Dec 2026 – 4 Jan 2027.
+Muse's scheduled matchday checks remain as verification/reporting.
+Override path — owner `/result` command in Telegram (deployed
 2026-12-18, restricted to @iambangees, which Telegram attests in the
 webhook; non-owners are refused):
 - `/result` alone lists upcoming fixture ids.

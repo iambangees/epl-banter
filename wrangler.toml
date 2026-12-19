@@ -6,6 +6,11 @@ main = "bot/worker.js"
 compatibility_date = "2025-01-01"
 workers_dev = true
 
+# Auto-entry: pull full-time scores from the PL feed every 15 min.
+# Code no-ops outside 19 Dec 2026 – 4 Jan 2027.
+[triggers]
+crons = ["*/15 * * * *"]
+
 # KV for users, predictions, verified results, Festive Pass entitlements.
 # Replace placeholder id with real namespace id at deploy time
 # (Cloudflare dashboard → Workers & Pages → KV → create "epl-banter-game").

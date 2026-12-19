@@ -1,9 +1,12 @@
 /* EPL Banter Naija bot — Cloudflare Worker. House pattern (DataCheck/PrepNaija).
    Secrets: BOT_TOKEN, SETUP_KEY, WEBHOOK_SECRET. KV binding: GAME_KV.
-   Results are ONLY entered by the owner — via /result in Telegram (restricted
-   to the owner's @username, which Telegram itself attests in the webhook) or
-   /setup?key=...&result=<fid>:<h>-<a> — after verifying the full-time score.
-   Never scraped, never invented. */
+   Results: auto-synced from the Premier League's own feed
+   (footballapi.pulselive.com, compSeason 841) ONLY when a game is marked
+   full-time (status C, phase F) and kickoff + both clubs match our fixture
+   exactly. Owner /result in Telegram (restricted to the owner's @username,
+   which Telegram itself attests in the webhook) or
+   /setup?key=...&result=<fid>:<h>-<a> always overrides — sync never
+   overwrites an existing result. Never invented. */
 const APP_URL = "https://iambangees.github.io/epl-banter/";
 const PASS_STARS = 50, PASS_DAYS = 30;
 const OWNER_USERNAME = "iambangees"; /* only this Telegram account may /result */
@@ -76,6 +79,56 @@ async function getResults(env) {
     if (v) out[k.name.slice(7)] = JSON.parse(v);
   }
   return out;
+}
+/* --- Auto-entry: PL official feed sync (verified 2026-12-19, all 40 match) --- */
+const PL_FEED = "https://footballapi.pulselive.com/football/fixtures" +
+  "?comps=1&compSeasons=841&pageSize=500&sort=asc";
+const SYNC_START = Date.UTC(2026, 11, 18, 23, 0); /* 19 Dec 2026 00:00 WAT */
+const SYNC_END = Date.UTC(2027, 0, 4, 23, 0);     /* 5 Jan 2027 00:00 WAT */
+const SYNC_THROTTLE_MS = 10 * 60 * 1000;
+async function syncResults(env, opts) {
+  opts = opts || {};
+  const now = opts.now || Date.now();
+  if (!env.GAME_KV) return { skipped: "no-kv" };
+  if (now < SYNC_START || now > SYNC_END) return { skipped: "outside-window" };
+  const existing = await getResults(env);
+  const missing = Object.entries(FIXTURES)
+    .filter(([fid, f]) => f[0] <= now && !existing[fid]);
+  if (!missing.length) return { skipped: "nothing-missing", written: [] };
+  if (!opts.force) {
+    const last = parseInt((await env.GAME_KV.get("sync:last")) || "0", 10);
+    if (now - last < SYNC_THROTTLE_MS) return { skipped: "throttled", written: [] };
+  }
+  await env.GAME_KV.put("sync:last", String(now));
+  let feed;
+  try {
+    const r = await (opts.fetchFn || fetch)(PL_FEED, { headers: {
+      "Origin": "https://www.premierleague.com",
+      "Referer": "https://www.premierleague.com/" } });
+    if (!r.ok) return { skipped: "feed-http-" + r.status, written: [] };
+    const data = await r.json();
+    feed = data && data.content;
+    if (!Array.isArray(feed)) return { skipped: "feed-shape", written: [] };
+  } catch (e) { return { skipped: "feed-error", written: [] }; }
+  const written = [];
+  for (const [fid, f] of missing) {
+    const hit = feed.find(x => x && x.status === "C" && x.phase === "F" &&
+      x.kickoff && x.kickoff.millis === f[0] &&
+      x.teams && x.teams[0] && x.teams[1] &&
+      x.teams[0].team && x.teams[0].team.club &&
+      x.teams[1].team && x.teams[1].team.club &&
+      String(x.teams[0].team.club.abbr || "").toLowerCase() === f[2] &&
+      String(x.teams[1].team.club.abbr || "").toLowerCase() === f[3] &&
+      Number.isInteger(x.teams[0].score) && Number.isInteger(x.teams[1].score));
+    if (!hit) continue;
+    /* Re-check right before writing: an owner /result may have landed
+       while the feed was in flight, and it must never be overwritten. */
+    if (await env.GAME_KV.get("result:" + fid)) continue;
+    await env.GAME_KV.put("result:" + fid, JSON.stringify(
+      { h: hit.teams[0].score, a: hit.teams[1].score, source: "auto" }));
+    written.push(fid);
+  }
+  return { written };
 }
 async function buildLeague(env) {
   const results = await getResults(env);
@@ -175,7 +228,7 @@ async function handleMessage(env, msg) {
     const m = score.match(/^(\d{1,2})-(\d{1,2})$/);
     if (!m) return send(env, chatId, "Score format: /result " + fid + " 2-1");
     await env.GAME_KV.put("result:" + fid,
-      JSON.stringify({ h: parseInt(m[1], 10), a: parseInt(m[2], 10) }));
+      JSON.stringify({ h: parseInt(m[1], 10), a: parseInt(m[2], 10), source: "owner" }));
     const f = FIXTURES[fid];
     return send(env, chatId, "✅ " + CLUBS[f[2]] + " " + m[1] + "-" + m[2] + " " + CLUBS[f[3]] +
       " saved. Leaderboard updated — /league to see it.");
@@ -206,11 +259,14 @@ async function handleUpdate(env, update) {
   if (update.message) return handleMessage(env, update.message);
 }
 export default {
-  async fetch(req, env) {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(syncResults(env).catch(() => {}));
+  },
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return json({ ok: true });
     if (url.pathname === "/")
-      return new Response("EPL Banter Naija bot is running. Open Telegram and send it /start.",
+      return new Response("EPL Banter Naija bot is running (auto-entry v2). Open Telegram and send it /start.",
         { headers: { "content-type": "text/plain" } });
     if (url.pathname === "/setup") {
       if (!env.SETUP_KEY || url.searchParams.get("key") !== env.SETUP_KEY)
@@ -228,7 +284,7 @@ export default {
           return new Response("Bad result format. Use &result=mw16-liv-tot:2-1 with a real fixture id.",
             { status: 400, headers: { "content-type": "text/plain" } });
         await env.GAME_KV.put("result:" + m[1],
-          JSON.stringify({ h: parseInt(m[2], 10), a: parseInt(m[3], 10) }));
+          JSON.stringify({ h: parseInt(m[2], 10), a: parseInt(m[3], 10), source: "owner" }));
         return new Response("Verified result saved: " + m[1] + " " + m[2] + "-" + m[3] +
           ". Leaderboard updated.", { headers: { "content-type": "text/plain" } });
       }
@@ -254,9 +310,11 @@ export default {
       return json({ ok: true });
     }
     if (url.pathname === "/api/results" && req.method === "GET") {
+      if (ctx && ctx.waitUntil) ctx.waitUntil(syncResults(env).catch(() => {}));
       return json({ ok: true, results: await getResults(env) });
     }
     if (url.pathname === "/api/leaderboard" && req.method === "GET") {
+      if (ctx && ctx.waitUntil) ctx.waitUntil(syncResults(env).catch(() => {}));
       const { leaderboard, clubTable } = await buildLeague(env);
       return json({ ok: true, leaderboard, clubTable });
     }
@@ -323,4 +381,4 @@ export default {
 };
 /* Exported for tests */
 export const _test = { handleMessage, handleUpdate, validateInitData, grantPass,
-  scorePrediction, buildLeague, FIXTURES, CLUBS };
+  scorePrediction, buildLeague, syncResults, FIXTURES, CLUBS };
