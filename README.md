@@ -6,10 +6,10 @@ Telegram Mini App + bot for the Premier League festive run (Matchweeks
 and Pidgin, festive leaderboard + club table, Festive Pass 50⭐/30 days
 (predict all 40 games; free play covers 13 big games).
 
-House pattern: static Mini App (`site/`) + Cloudflare Worker Git-connected
+Built as a static Mini App (`site/`) + Cloudflare Worker
 (`bot/worker.js`, KV `GAME_KV`) + Vercel relay (`proxy/`) + Telegram Stars.
-Results are owner-entered from verified sources only — never invented.
+Results are entered from verified sources only — never invented.
 Original club emblems in true colours + full club theming; no official crests (trademark).
 
 Tests: `node test-unit.js` · `node bot/test-bot.js` · `node test-browser.js`
-Setup: see BOT_SETUP.md · Fixture sources: SOURCES.md
+Fixture sources: SOURCES.md
